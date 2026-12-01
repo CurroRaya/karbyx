@@ -74,6 +74,8 @@ pub enum ChatHit {
     CopyAnswer(u16),
     /// Quitar una imagen del próximo mensaje.
     RemoveImage(u8),
+    /// Ver la versión nueva.
+    Update,
     /// El buscador: abrir su ventana, elegir uno, abrir su web, quitarlo.
     SearchSetup,
     SearchEngine(u8),
@@ -730,6 +732,8 @@ pub struct Chats {
     /// Servidores MCP, y por qué no se pudieron leer.
     pub mcp: Vec<McpView>,
     pub mcp_error: Option<String>,
+    /// Versión nueva publicada, si la hay.
+    pub update: Option<String>,
     /// Para cancelar el inicio de sesión en curso.
     pub signing: Arc<AtomicBool>,
     /// Ya se avisó de que no se puede guardar.
@@ -784,6 +788,7 @@ impl Chats {
             slash_off: false,
             mcp: Vec::new(),
             mcp_error: None,
+            update: None,
             signing: Arc::default(),
             save_failed: false,
         }
@@ -1705,6 +1710,12 @@ impl App {
                     && (n as usize) < c.images.len()
                 {
                     c.images.remove(n as usize);
+                }
+            }
+            ChatHit::Update => {
+                let url = format!("{}/releases/latest", env!("CARGO_PKG_REPOSITORY"));
+                if std::process::Command::new("/usr/bin/open").arg(url).spawn().is_err() {
+                    self.toast("No se ha podido abrir el navegador");
                 }
             }
             ChatHit::Compact => self.compact_chat(),

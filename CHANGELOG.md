@@ -5,6 +5,8 @@
 - **Imágenes** en el chat: pega una captura o arrastra una imagen, y el modelo
   la ve (si admite imágenes).
 - El CI prueba también en Mac Intel y en macOS 15.
+- Avisa cuando hay una **versión nueva** (se puede apagar con `check_updates`).
+- **README en inglés** (`README.en.md`), un resumen; la documentación completa sigue en español.
 
 ## 0.2.0 — 2026-12-01
 

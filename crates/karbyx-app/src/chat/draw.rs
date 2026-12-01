@@ -920,7 +920,9 @@ fn day_group(updated: i64, today: NaiveDate) -> &'static str {
 pub fn draw_side(ui: &mut Ui, area: Area, chats: &mut Chats, env: &Env, hover: Option<Hit>) {
     ui.fill(area, SIDE_BG);
     // La lista va primero: lo que sobresale por arriba y por abajo se tapa.
-    let (list_top, foot) = (area.y + ui.s(150.0), area.bottom() - ui.s(166.0));
+    // Con versión nueva, una fila más abajo.
+    let extra = if chats.update.is_some() { ui.s(30.0) } else { 0.0 };
+    let (list_top, foot) = (area.y + ui.s(150.0), area.bottom() - ui.s(166.0) - extra);
     let view = Area::new(area.x, list_top, area.w - 1.0, (foot - list_top).max(0.0));
     let row = ui.s(48.0);
     let mut y = list_top - chats.side_scroll;
@@ -1020,13 +1022,17 @@ pub fn draw_side(ui: &mut Ui, area: Area, chats: &mut Chats, env: &Env, hover: O
     ui.hit(new, Hit::Chat(ChatHit::New));
 
     // Memoria, habilidades y servidores MCP.
-    let top = area.bottom() - ui.s(160.0);
+    let top = area.bottom() - ui.s(160.0) - extra;
     ui.fill(Area::new(area.x, top - ui.s(6.0), area.w - 1.0, 1.0), LINE);
-    let links = [
-        ("✦", "Memoria y habilidades", ChatHit::Memory),
-        ("⧉", "Servidores MCP", ChatHit::Mcp),
-        ("⌕", "Buscador", ChatHit::SearchSetup),
-    ];
+    let mut links: Vec<(&str, String, ChatHit)> = Vec::new();
+    if let Some(v) = &chats.update {
+        links.push(("↑", format!("Karbyx {v} disponible"), ChatHit::Update));
+    }
+    links.extend([
+        ("✦", "Memoria y habilidades".to_string(), ChatHit::Memory),
+        ("⧉", "Servidores MCP".to_string(), ChatHit::Mcp),
+        ("⌕", "Buscador".to_string(), ChatHit::SearchSetup),
+    ]);
     for (i, (icon, text, hit)) in links.into_iter().enumerate() {
         let m = Area::new(area.x + ui.s(8.0), top + ui.s(30.0) * i as f32, area.w - ui.s(16.0), ui.s(29.0));
         let hov = env.hover == Some(hit);
@@ -1034,7 +1040,7 @@ pub fn draw_side(ui: &mut Ui, area: Area, chats: &mut Chats, env: &Env, hover: O
             ui.round(m, ui::HOVER_BG, 1.0, 9.0);
         }
         ui.text(icon, m.x + ui.s(11.0), m.y + ui.s(6.5), ui.s(16.0), 11.5, EMBER, true, Align::Left);
-        let color = if hov { TEXT } else { DIM };
+        let color = if hov || hit == ChatHit::Update { TEXT } else { DIM };
         ui.text(text, m.x + ui.s(30.0), m.y + ui.s(6.0), m.w, 12.0, color, false, Align::Left);
         // Sin buscador no se puede buscar: que se vea.
         if hit == ChatHit::SearchSetup {

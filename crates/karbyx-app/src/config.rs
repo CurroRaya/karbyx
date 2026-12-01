@@ -12,6 +12,7 @@
 //! [window]
 //! padding = 10
 //! start = "chat"             # chat | mesa | terminal: qué se ve al abrir
+//! check_updates = true       # al abrir, preguntar a GitHub si hay versión nueva
 //!
 //! [terminal]
 //! scrollback = 10000
@@ -64,11 +65,13 @@ pub struct WindowConfig {
     pub padding: f32,
     /// Qué se ve al abrir Karbyx: `"chat"`, `"mesa"` (los agentes) o `"terminal"`.
     pub start: String,
+    /// Al abrir, preguntar a GitHub si hay una versión nueva.
+    pub check_updates: bool,
 }
 
 impl Default for WindowConfig {
     fn default() -> Self {
-        Self { padding: 10.0, start: "chat".into() }
+        Self { padding: 10.0, start: "chat".into(), check_updates: true }
     }
 }
 

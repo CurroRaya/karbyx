@@ -3,6 +3,8 @@
 [![Licencia: GPL v3](https://img.shields.io/badge/licencia-GPL--3.0--o--posterior-blue.svg)](LICENSE)
 [![Comprobar](https://github.com/CurroRaya/karbyx/actions/workflows/comprobar.yml/badge.svg?branch=main)](https://github.com/CurroRaya/karbyx/actions/workflows/comprobar.yml)
 
+**Español** · [English](README.en.md)
+
 **Tu agente de programación para macOS, con los modelos que tienes en casa.**
 
 Sirves un modelo con llama.cpp (o Strata, LM Studio...), en el propio Mac o en
@@ -513,11 +515,13 @@ retirar el permiso del todo, hazlo en la web del servicio.
 
 #### Qué sale de tu Mac
 
-Por sí solo, Karbyx habla únicamente con tu servidor de modelos. Lo demás solo
-ocurre si tú lo haces, lo añades o lo permites:
+Por sí solo, Karbyx habla únicamente con tu servidor de modelos y, al abrirse,
+pregunta a GitHub si hay una versión nueva (se apaga con `check_updates = false`).
+Lo demás solo ocurre si tú lo haces, lo añades o lo permites:
 
 | Cuándo | Adónde va | Qué |
 |---|---|---|
+| Al abrir Karbyx | `api.github.com` | Que pides la última versión publicada; nada más. Se apaga en la configuración |
 | Si el modelo lee una página | Esa dirección | La dirección entera (se te enseña antes) |
 | Si el modelo busca en internet | El buscador que elijas (Tavily, Brave o tu SearXNG), con tu clave | Lo que busca (se te enseña antes) |
 | Al buscar un servidor MCP | `registry.modelcontextprotocol.io` | Lo que escribes |
@@ -723,6 +727,7 @@ line_height = 1.3
 [window]
 padding = 10
 start = "chat"             # o "mesa" o "terminal": qué se ve al abrir
+check_updates = true       # al abrir, preguntar a GitHub si hay versión nueva
 
 [terminal]
 scrollback = 10000

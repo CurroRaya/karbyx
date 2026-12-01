@@ -24,4 +24,5 @@ pub mod subagents;
 #[doc(hidden)]
 pub mod testing;
 pub mod tools;
+pub mod update;
 pub mod web;

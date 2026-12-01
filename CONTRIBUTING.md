@@ -29,11 +29,15 @@ Abre un *issue* en GitHub, salvo los problemas de seguridad, que van en privado
    especiales con `KARBYX_SCREENSHOT=/tmp/karbyx.png cargo run --release -p karbyx-app`
    (en el README hay más ayudas de desarrollo).
 4. Abre el *pull request* explicando qué cambia y por qué. GitHub ejecuta también
-   `check.sh` y comprueba la versión mínima de Rust.
+   `check.sh` en varios Mac (Apple Silicon e Intel) y comprueba la versión mínima
+   de Rust.
 
 ### Convenciones
 
-- Comentarios, mensajes de commit y textos de la interfaz en **español**.
+- Comentarios, mensajes de commit y textos de la interfaz en **español**. Los
+  *issues* y *pull requests* pueden ser en inglés.
+- Si un cambio se nota al usarlo, actualiza el README; si afecta a lo que resume
+  `README.en.md` (pasos, permisos, qué sale del Mac), también ese.
 - Cada archivo `.rs` empieza con la cabecera de licencia:
 
   ```rust

@@ -241,6 +241,8 @@ enum UserEvent {
     Folder(PathBuf),
     /// Un aviso breve para el chat.
     Toast(String),
+    /// Hay una versión nueva publicada.
+    Update(String),
     /// Resultado de probar un buscador.
     SearchChecked(Box<karbyx_agent::browse::Search>, Result<(), String>),
     /// Modo de prueba: mensaje para el chat.
@@ -2164,6 +2166,20 @@ impl ApplicationHandler<UserEvent> for App {
             self.board.input = text;
         }
         self.usage = Some(usage::spawn(self.waker()));
+        // `KARBYX_CAPTURE_UPDATE="0.9.0"`: en modo captura, como si la hubiera.
+        if capture::target().is_some() {
+            self.chats.update = std::env::var("KARBYX_CAPTURE_UPDATE").ok();
+        }
+        // ¿Hay versión nueva? Una pregunta a GitHub al abrir (se puede apagar).
+        if self.config.window.check_updates && capture::target().is_none() {
+            let proxy = self.proxy.clone();
+            std::thread::spawn(move || {
+                let repo = env!("CARGO_PKG_REPOSITORY");
+                if let Some(v) = karbyx_agent::update::newer(repo, env!("CARGO_PKG_VERSION")) {
+                    let _ = proxy.send_event(UserEvent::Update(v));
+                }
+            });
+        }
         let proxy = self.proxy.clone();
         config::watch(move |c| {
             let _ = proxy.send_event(UserEvent::Config(Box::new(c)));
@@ -2216,6 +2232,10 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Folder(p) => self.set_chat_project(Some(p)),
             UserEvent::Toast(t) => self.toast(t),
             UserEvent::SearchChecked(s, r) => self.on_search_checked(*s, r),
+            UserEvent::Update(v) => {
+                self.chats.update = Some(v);
+                self.redraw();
+            }
             UserEvent::ChatSay(t) if t == "!discard" => self.review_click(Hit::ReviewDiscard, event_loop),
             UserEvent::ChatSay(t) => self.chat_say(t),
             UserEvent::WritePane(pane, bytes) => {
