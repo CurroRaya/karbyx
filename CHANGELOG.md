@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.2.0 — 2026-12-01
 
 - Usa lo que prepara un proyecto para Claude Code o Codex: `AGENTS.md` y
   `CLAUDE.md` (los dos, con sus `@ruta`, y los de cada subcarpeta), las órdenes

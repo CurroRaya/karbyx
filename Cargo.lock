@@ -1336,7 +1336,7 @@ dependencies = [
 
 [[package]]
 name = "karbyx-agent"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dirs",
  "ignore",
@@ -1351,7 +1351,7 @@ dependencies = [
 
 [[package]]
 name = "karbyx-ai"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "dirs",
@@ -1364,7 +1364,7 @@ dependencies = [
 
 [[package]]
 name = "karbyx-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -1394,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "karbyx-term"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
@@ -1405,7 +1405,7 @@ dependencies = [
 
 [[package]]
 name = "karbyx-usage"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "chrono",

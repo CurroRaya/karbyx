@@ -13,7 +13,7 @@ o en tu red, no va a la nube, salvo que tú añadas
 [algo que salga](#qué-sale-de-tu-mac). Es una app nativa, escrita en Rust
 y dibujada por la GPU, y está en español.
 
-> **Es una versión inicial (0.1).** Funciona y tiene tests, pero se ha probado en
+> **Es una versión inicial (0.2).** Funciona y tiene tests, pero se ha probado en
 > pocos equipos y puede cambiar. Úsala con git al día y lee [qué protege y qué
 > no](#qué-protege-y-qué-no) antes de darle permisos.
 
