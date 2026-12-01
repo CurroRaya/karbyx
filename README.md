@@ -234,6 +234,7 @@ vive en `~/Library/Caches/karbyx` y desaparece con ella.
 | «… no responde» al conectar | El PC está apagado o el cortafuegos de Windows corta el puerto. Comprueba también la IP: el router puede cambiarla. |
 | «… no hay nada en el puerto 8080» | El servidor no está arrancado o usa otro puerto. Si está en un PC, puede que solo escuche en ese PC: falta `--host 0.0.0.0` (llama.cpp) o `--access lan` (Strata). Si está en el mismo Mac, usa `127.0.0.1` y comprueba que `llama-server` sigue abierto. |
 | «El servidor pide una clave» | La clave de Karbyx no es la de `--api-key`. Menú de modelos › *Editar*. |
+| «Este modelo no ve imágenes» | Arranca llama.cpp con el `--mmproj` de ese modelo (`-hf` lo baja solo en los modelos que lo traen), o usa un modelo que vea imágenes. |
 | El modelo contesta, pero no usa las herramientas | Para leer o editar archivos, elige una carpeta. Si ya la tienes, o tampoco busca en internet, ese modelo o su plantilla no las admiten. |
 | «Falta elegir buscador» al buscar | Para buscar hace falta un buscador con tu clave: pulsa **Elegir buscador** o ve a **Buscador**, abajo a la izquierda. |
 | «El buscador no acepta la clave» | La clave está mal copiada, se ha borrado o se ha acabado el plan: créala de nuevo en la web del buscador y pégala en **Buscador**. |
@@ -308,6 +309,11 @@ vive en `~/Library/Caches/karbyx` y desaparece con ella.
   Debajo de cada mensaje tuyo y de cada respuesta hay **Copiar**, que coge
   ese mensaje entero, y la fecha y hora en que se envió o se terminó de
   escribir; en las respuestas, también lo que tardó desde tu mensaje.
+- **Imágenes**: pega una captura (**⌘V**) o arrastra una imagen a la ventana y
+  irá con tu próximo mensaje (hasta 6; la × la quita). Si es grande, se reduce a
+  1568 píxeles por el lado largo. El modelo tiene que ver imágenes: con
+  llama.cpp, arráncalo con el `--mmproj` de ese modelo (Gemma 4, por ejemplo, lo
+  tiene). Se guardan con la conversación, como el resto.
 - **Ver**: los bloques de HTML o SVG llevan **Ver** junto a *Copiar* (los dos se
   quedan a la vista al desplazarte por un bloque largo). Abre lo que
   ha escrito el modelo (un juego, una página, un dibujo) en una ventana con el
@@ -598,7 +604,7 @@ y lo terminado se enfría a acero.
 | ⌘W | Cerrar el panel activo (o la pestaña si es el último) |
 | ⌘1…⌘9, ⌃Tab, ⌘⇧↑/↓ | Cambiar de pestaña |
 | ⌘F, ⌘G / ⌘⇧G | Buscar en el historial, siguiente / anterior (↵ y ⇧↵ dentro de la barra) |
-| ⌘C / ⌘V | Copiar la selección / pegar (con bracketed paste) |
+| ⌘C / ⌘V | Copiar la selección / pegar (con bracketed paste; en el chat, también una captura) |
 | ⌘A | Seleccionar toda la conversación o toda la terminal, con su historial |
 | ⇧ clic | Extender la selección hasta ahí |
 | ⌘⇧↑ / ⌘⇧↓ (tras un clic en la conversación) | Seleccionar hasta el principio / el final |

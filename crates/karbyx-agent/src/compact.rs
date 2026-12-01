@@ -67,6 +67,7 @@ fn render(part: &[Msg], cap: usize) -> String {
     for m in part {
         match m {
             Msg::System(_) => {}
+            Msg::Images(v) => out.push_str(&format!("## User attached {} image(s)\n\n", v.len())),
             Msg::User(t) => out.push_str(&format!("## User\n{}\n\n", tools::middle_out(t, cap * 4))),
             Msg::Assistant { text, calls, .. } => {
                 if !text.trim().is_empty() {

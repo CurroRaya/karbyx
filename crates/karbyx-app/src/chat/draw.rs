@@ -1680,6 +1680,33 @@ fn composer(
         );
         top = b.y;
     }
+    // Imágenes preparadas para el próximo mensaje, con su × para quitarlas.
+    if !c.images.is_empty() {
+        let y = top - ui.s(32.0);
+        let mut x = a.x + ui.s(14.0);
+        for (i, img) in c.images.iter().enumerate() {
+            let t = format!("▣ Imagen {}  {}", i + 1, img.label());
+            let w = ui.s(46.0) + t.chars().count() as f32 * ui.s(6.8);
+            let b = Area::new(x, y, w, ui.s(26.0));
+            let hit = ChatHit::RemoveImage(i as u8);
+            let hov = env.hover == Some(hit);
+            ui.round(b, if hov { ui::ACTIVE_BG } else { ui::HOVER_BG }, 1.0, 8.0);
+            ui.text(t, b.x + ui.s(12.0), b.y + ui.s(5.0), b.w, 12.0, DIM, false, Align::Left);
+            ui.text(
+                "×",
+                b.x,
+                b.y + ui.s(4.0),
+                b.w - ui.s(10.0),
+                13.0,
+                if hov { TEXT } else { FAINT },
+                true,
+                Align::Right,
+            );
+            ui.hit(b, Hit::Chat(hit));
+            x += w + ui.s(8.0);
+        }
+        top = y;
+    }
     top
 }
 

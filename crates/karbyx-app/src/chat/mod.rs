@@ -8,6 +8,7 @@ pub mod draw;
 pub mod edit;
 pub mod engine;
 pub mod extend;
+pub mod images;
 pub mod md;
 pub mod panels;
 pub mod store;
@@ -71,6 +72,8 @@ pub enum ChatHit {
     /// Ver el HTML o el SVG del trozo (elemento, trozo) en una ventana.
     Preview(u16, u16),
     CopyAnswer(u16),
+    /// Quitar una imagen del próximo mensaje.
+    RemoveImage(u8),
     /// El buscador: abrir su ventana, elegir uno, abrir su web, quitarlo.
     SearchSetup,
     SearchEngine(u8),
@@ -269,6 +272,8 @@ pub struct Chat {
     pub stats: Option<Stats>,
     /// Mensaje escrito mientras trabajaba: se envía al acabar.
     pub queued: Option<String>,
+    /// Imágenes preparadas para el próximo mensaje.
+    pub images: Vec<images::Attached>,
     /// Terminó o pregunta algo y no se ha visto.
     pub unseen: bool,
     pub scroll: f32,
@@ -306,6 +311,7 @@ impl Chat {
             settled: false,
             stats: None,
             queued: None,
+            images: Vec::new(),
             unseen: false,
             scroll: 0.0,
             stick: true,
@@ -1152,7 +1158,18 @@ impl App {
         let know = c.know();
         // `/habilidad lo que sea`: el modelo recibe la habilidad entera.
         let said = expand(&text, &know).unwrap_or_else(|| text.clone());
-        c.items.push(Item::now(Body::User(text)));
+        let images = std::mem::take(&mut c.images);
+        // En la conversación se ve qué imágenes llevaba.
+        let shown = match images.len() {
+            0 => text,
+            n => {
+                let sizes: Vec<String> = images.iter().map(images::Attached::label).collect();
+                let what = if n == 1 { "imagen".to_string() } else { format!("{n} imágenes") };
+                format!("{text}\n▣ {what} ({})", sizes.join(", ")).trim_start().to_string()
+            }
+        };
+        let images: Vec<String> = images.into_iter().map(|a| a.url).collect();
+        c.items.push(Item::now(Body::User(shown)));
         c.phase = Phase::Reading(Instant::now());
         c.settled = false;
         c.stick = true;
@@ -1163,7 +1180,11 @@ impl App {
             let mcp = extend::servers_for(&self.chats.mcp, &self.chats.saved.mcp, know.project.as_deref());
             let know = Some(know);
             let search = self.chats.saved.search.clone();
-            a.prompt(said, Setup { server, model, ctx, root: root.clone(), copy_of, know, mcp, search });
+            a.prompt_with(
+                said,
+                images,
+                Setup { server, model, ctx, root: root.clone(), copy_of, know, mcp, search },
+            );
         }
         let (id, copy) = (c.id, c.worktree.is_some());
         if copy {
@@ -1347,7 +1368,8 @@ impl App {
         let i = self.chats.cur;
         let Some(c) = self.chats.list.get_mut(i) else { return };
         let text = c.input.text().trim().to_string();
-        if text.is_empty() {
+        // Una imagen sola también vale, salvo mientras trabaja.
+        if text.is_empty() && (c.images.is_empty() || c.busy() || c.asking().is_some()) {
             return;
         }
         c.input.take();
@@ -1678,6 +1700,13 @@ impl App {
                     self.set_clipboard(t, msg);
                 }
             }
+            ChatHit::RemoveImage(n) => {
+                if let Some(c) = self.chats.current_mut()
+                    && (n as usize) < c.images.len()
+                {
+                    c.images.remove(n as usize);
+                }
+            }
             ChatHit::Compact => self.compact_chat(),
             ChatHit::Review => self.toggle_review(),
             ChatHit::Memory => self.open_memory(),
@@ -1840,10 +1869,40 @@ impl App {
     }
 
     pub(super) fn chat_paste(&mut self) {
-        if let Some(t) = self.clipboard.as_mut().and_then(|c| c.get_text().ok()) {
+        let text = self.clipboard.as_mut().and_then(|c| c.get_text().ok()).filter(|t| !t.is_empty());
+        // Una captura copiada: se prepara para el próximo mensaje.
+        if text.is_none() && matches!(self.chats.popup, Popup::None) {
+            let img = self.clipboard.as_mut().and_then(|c| c.get_image().ok());
+            if let Some(img) = img {
+                let r = images::from_rgba(img.width as u32, img.height as u32, &img.bytes);
+                return self.attach(r);
+            }
+        }
+        if let Some(t) = text {
             let t = t.replace("\r\n", "\n").replace('\r', "\n");
             let t: String = t.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\t')).collect();
             self.chat_text(&t);
+        }
+    }
+
+    /// Un archivo arrastrado a la ventana: si es una imagen, va al mensaje.
+    pub(crate) fn chat_drop(&mut self, path: &Path) {
+        if !images::is_image(path) {
+            return self.toast("Solo se pueden añadir imágenes");
+        }
+        let r = images::from_file(path);
+        self.attach(r);
+        self.redraw();
+    }
+
+    fn attach(&mut self, r: Result<images::Attached, String>) {
+        let Some(c) = self.chats.current_mut() else { return };
+        match r {
+            Ok(_) if c.images.len() >= images::PER_MESSAGE => {
+                self.toast(format!("Como mucho {} imágenes por mensaje", images::PER_MESSAGE))
+            }
+            Ok(a) => c.images.push(a),
+            Err(e) => self.toast(format!("Esa imagen no: {e}")),
         }
     }
 
@@ -2355,6 +2414,7 @@ impl App {
             "!projects" => self.chats.popup = Popup::Projects,
             "!form" => self.open_form(None),
             "!buscador" => self.open_search(),
+            t if t.starts_with("!imagen ") => self.chat_drop(Path::new(t[8..].trim())),
             t if t.starts_with("!motor ") => {
                 self.chat_click(ChatHit::SearchEngine(t[7..].trim().parse().unwrap_or(0)));
             }

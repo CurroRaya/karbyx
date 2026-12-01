@@ -31,6 +31,23 @@ jobs:
       - run: scripts/check.sh
       - run: git diff --exit-code   # Cargo.lock al día
 
+  otros-mac:
+    name: Tests en ${{ matrix.os }}
+    # macos-latest ya lo prueba el primero: aquí, los Intel y un macOS anterior.
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: KARBYX_TESTS_STRICT=1 cargo test --workspace --locked
+
   minima:
     name: Versión mínima de Rust
     if: ${{ !github.event.repository.private }}

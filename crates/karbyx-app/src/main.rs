@@ -2257,6 +2257,10 @@ impl ApplicationHandler<UserEvent> for App {
                 self.focused = f;
                 self.redraw();
             }
+            // Una imagen arrastrada al chat va al próximo mensaje.
+            WindowEvent::DroppedFile(path) if self.chat_visible && !self.board_visible => {
+                self.chat_drop(&path)
+            }
             WindowEvent::ModifiersChanged(m) => self.mods = m.state(),
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 // El chat edita texto: sus teclas van antes que los atajos.

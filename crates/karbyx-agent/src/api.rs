@@ -145,14 +145,57 @@ pub struct Call {
 pub enum Msg {
     System(String),
     User(String),
-    Assistant { text: String, reasoning: String, calls: Vec<Call> },
-    Tool { id: String, name: String, text: String },
+    Assistant {
+        text: String,
+        reasoning: String,
+        calls: Vec<Call>,
+    },
+    Tool {
+        id: String,
+        name: String,
+        text: String,
+    },
+    /// Imágenes del usuario (`data:` con PNG o JPEG): van con el mensaje
+    /// suyo que las sigue.
+    Images(Vec<String>),
+}
+
+/// Cuánto ocupa una imagen para el modelo, más o menos, en caracteres.
+const IMAGE_CHARS: usize = 3_000;
+
+/// Los mensajes para la API: unas imágenes y el texto que las sigue son un
+/// solo mensaje del usuario.
+fn messages_json(msgs: &[Msg]) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut images: Vec<&String> = Vec::new();
+    let parts = |text: Option<&str>, images: &[&String]| {
+        let mut c: Vec<Value> = text.map(|t| json!({"type": "text", "text": t})).into_iter().collect();
+        c.extend(images.iter().map(|u| json!({"type": "image_url", "image_url": {"url": u}})));
+        json!({"role": "user", "content": c})
+    };
+    for m in msgs {
+        match m {
+            Msg::Images(v) => images.extend(v),
+            Msg::User(t) if !images.is_empty() => out.push(parts(Some(t), &std::mem::take(&mut images))),
+            m => {
+                if !images.is_empty() {
+                    out.push(parts(None, &std::mem::take(&mut images)));
+                }
+                out.push(m.json());
+            }
+        }
+    }
+    if !images.is_empty() {
+        out.push(parts(None, &images));
+    }
+    out
 }
 
 impl Msg {
     fn json(&self) -> Value {
         match self {
             Msg::System(t) => json!({"role": "system", "content": t}),
+            Msg::Images(_) => json!({"role": "user", "content": "(images)"}),
             Msg::User(t) => json!({"role": "user", "content": t}),
             Msg::Tool { id, name, text } => {
                 json!({"role": "tool", "tool_call_id": id, "name": name, "content": text})
@@ -185,6 +228,7 @@ impl Msg {
         match self {
             Msg::System(t) | Msg::User(t) => t.len(),
             Msg::Tool { text, .. } => text.len(),
+            Msg::Images(v) => v.len() * IMAGE_CHARS,
             Msg::Assistant { text, reasoning, calls } => {
                 text.len()
                     + reasoning.len()
@@ -293,7 +337,7 @@ pub fn chat(c: &Chat, cancelled: &dyn Fn() -> bool, on: &mut dyn FnMut(Delta)) -
     let base = Base::parse(&c.server.url).map_err(ApiError::Failed)?;
     let mut body = json!({
         "model": c.model,
-        "messages": c.messages.iter().map(Msg::json).collect::<Vec<_>>(),
+        "messages": messages_json(c.messages),
         "stream": true,
         "stream_options": {"include_usage": true},
     });
@@ -346,6 +390,12 @@ fn classify(msg: String) -> ApiError {
         || l.contains("too long")
     {
         ApiError::TooLong(msg)
+    } else if l.contains("image")
+        && (l.contains("not supported") || l.contains("mmproj") || l.contains("multimodal"))
+    {
+        ApiError::Failed(format!(
+            "Este modelo no ve imágenes. En llama.cpp, arráncalo con el --mmproj de ese modelo, o usa uno que las admita. ({msg})"
+        ))
     } else {
         ApiError::Failed(msg)
     }
@@ -470,6 +520,28 @@ impl Stream {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn images_go_with_their_text() {
+        let m = vec![
+            Msg::System("s".into()),
+            Msg::Images(vec!["data:image/png;base64,AAA".into()]),
+            Msg::User("¿qué ves?".into()),
+            Msg::Assistant { text: "Un gato.".into(), reasoning: String::new(), calls: vec![] },
+            Msg::User("¿y ahora?".into()),
+        ];
+        let j = messages_json(&m);
+        assert_eq!(j.len(), 4, "{j:?}");
+        assert_eq!(j[1]["content"][0], json!({"type": "text", "text": "¿qué ves?"}));
+        assert_eq!(j[1]["content"][1]["image_url"]["url"], "data:image/png;base64,AAA");
+        assert_eq!(j[3]["content"], "¿y ahora?");
+        assert!(m[1].size() >= 1_000, "una imagen ocupa contexto");
+        assert!(
+            classify("image input is not supported - you may need to provide the mmproj".into())
+                .to_string()
+                .contains("--mmproj")
+        );
+    }
 
     fn run(lines: &[&str]) -> (Result<Reply, ApiError>, Vec<String>) {
         let mut seen = Vec::new();

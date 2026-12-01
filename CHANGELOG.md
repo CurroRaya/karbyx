@@ -1,5 +1,11 @@
 # Cambios
 
+## Sin publicar
+
+- **Imágenes** en el chat: pega una captura o arrastra una imagen, y el modelo
+  la ve (si admite imágenes).
+- El CI prueba también en Mac Intel y en macOS 15.
+
 ## 0.2.0 — 2026-12-01
 
 - Usa lo que prepara un proyecto para Claude Code o Codex: `AGENTS.md` y

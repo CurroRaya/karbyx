@@ -134,7 +134,7 @@ pub struct Ask {
 }
 
 enum Order {
-    Prompt { turn: u64, text: String, setup: Box<Setup> },
+    Prompt { turn: u64, text: String, images: Vec<String>, setup: Box<Setup> },
     Answer(u64, Decision),
     Compact { turn: u64, setup: Box<Setup> },
 }
@@ -189,9 +189,14 @@ impl Agent {
     }
 
     pub fn prompt(&mut self, text: String, setup: Setup) {
+        self.prompt_with(text, Vec::new(), setup);
+    }
+
+    /// Con imágenes (`data:image/png;base64,...`), para modelos que las ven.
+    pub fn prompt_with(&mut self, text: String, images: Vec<String>, setup: Setup) {
         self.turn += 1;
         self.working.store(true, Ordering::Release);
-        let _ = self.orders.send(Order::Prompt { turn: self.turn, text, setup: Box::new(setup) });
+        let _ = self.orders.send(Order::Prompt { turn: self.turn, text, images, setup: Box::new(setup) });
     }
 
     /// Resume la conversación ahora.
@@ -283,9 +288,9 @@ impl Worker {
     fn run(&mut self) {
         while let Ok(order) = self.rx.recv() {
             let result = match order {
-                Order::Prompt { turn, text, setup } => {
+                Order::Prompt { turn, text, images, setup } => {
                     self.turn = turn;
-                    self.work(text, &setup)
+                    self.work(text, images, &setup)
                 }
                 Order::Compact { turn, setup } => {
                     self.turn = turn;
@@ -325,7 +330,7 @@ impl Worker {
         self.stopped.load(Ordering::Relaxed) >= self.turn
     }
 
-    fn work(&mut self, text: String, setup: &Setup) -> Result<(), ApiError> {
+    fn work(&mut self, text: String, images: Vec<String>, setup: &Setup) -> Result<(), ApiError> {
         // Un resultado razonable es, como mucho, una cuarta parte del contexto.
         let max_chars = (setup.ctx.unwrap_or(32_768) as usize * 3 / 4).clamp(4_000, 60_000);
         let mut ctx = setup.root.as_deref().and_then(|r| Ctx::new(r, max_chars));
@@ -383,7 +388,7 @@ impl Worker {
             Some(m @ Msg::System(_)) => *m = system,
             _ => self.history.insert(0, system),
         }
-        add_user(&mut self.history, text);
+        add_user(&mut self.history, text, images);
         self.snapshot();
         let mut retried = false;
         let mut repeated: (String, usize) = Default::default();
@@ -886,7 +891,7 @@ impl Worker {
 /// Añade un mensaje del usuario a una conversación que pudo quedar a medias:
 /// hay plantillas que fallan si los turnos no se alternan o si una llamada se
 /// queda sin resultado.
-fn add_user(history: &mut Vec<Msg>, text: String) {
+fn add_user(history: &mut Vec<Msg>, text: String, images: Vec<String>) {
     if let Some(i) = history.iter().rposition(|m| matches!(m, Msg::Assistant { .. }))
         && let Msg::Assistant { calls, .. } = &history[i]
     {
@@ -904,6 +909,11 @@ fn add_user(history: &mut Vec<Msg>, text: String) {
                 prev.push_str("\n\n");
                 prev.push_str(&text);
             }
+            // Las imágenes, delante de su texto.
+            if !images.is_empty() {
+                let at = history.len() - 1;
+                history.insert(at, Msg::Images(images));
+            }
             return;
         }
         Some(Msg::Tool { .. }) => history.push(Msg::Assistant {
@@ -912,6 +922,9 @@ fn add_user(history: &mut Vec<Msg>, text: String) {
             calls: vec![],
         }),
         _ => {}
+    }
+    if !images.is_empty() {
+        history.push(Msg::Images(images));
     }
     history.push(Msg::User(text));
 }
@@ -1242,13 +1255,13 @@ mod tests {
             Msg::Assistant { text: "".into(), reasoning: "".into(), calls: vec![call("1"), call("2")] },
             Msg::Tool { id: "1".into(), name: "read".into(), text: "x".into() },
         ];
-        add_user(&mut h, "b".into());
+        add_user(&mut h, "b".into(), vec![]);
         assert!(matches!(&h[3], Msg::Tool { id, .. } if id == "2"));
         assert!(matches!(&h[4], Msg::Assistant { calls, .. } if calls.is_empty()));
         assert_eq!(h[5], Msg::User("b".into()));
         // Dos seguidos sin respuesta: un solo mensaje.
-        add_user(&mut h, "b".into());
-        add_user(&mut h, "c".into());
+        add_user(&mut h, "b".into(), vec![]);
+        add_user(&mut h, "c".into(), vec![]);
         assert_eq!((h.len(), h.last()), (6, Some(&Msg::User("b\n\nc".into()))));
     }
 
