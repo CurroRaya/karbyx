@@ -168,6 +168,22 @@ Crea `target/release/Karbyx.app`, con su icono y firmada para este Mac, y con
 Abierta desde el Dock, sus terminales empiezan en tu carpeta personal y toman
 el idioma de macOS (`LANG`), como Terminal.
 
+### Con Homebrew
+
+```bash
+brew install curroraya/karbyx/karbyx
+```
+
+Compila Karbyx en tu Mac (Homebrew instala Rust para ello, si no lo tiene) y deja
+`Karbyx.app` y `karbyx-usage` instalados. Para abrirla con Spotlight o anclarla al
+Dock, enlázala a `~/Applications`:
+
+```bash
+mkdir -p ~/Applications && ln -sf "$(brew --prefix karbyx)/Karbyx.app" ~/Applications/Karbyx.app
+```
+
+Se actualiza con `brew upgrade karbyx` y se quita con `brew uninstall karbyx`.
+
 ### Desde la terminal
 
 ```bash
@@ -212,13 +228,15 @@ cargo install --path crates/karbyx-app      # si la instalaste con cargo
 cargo install --path crates/karbyx-usage
 ```
 
-Cierra Karbyx antes y vuelve a abrirla después.
+Con Homebrew, basta `brew upgrade karbyx`. Cierra Karbyx antes y vuelve a abrirla
+después; la barra lateral avisa cuando hay versión nueva.
 
 ## Desinstalar
 
 ```bash
 cargo uninstall karbyx-app karbyx-usage
-rm -rf ~/Applications/Karbyx.app                  # si instalaste la app
+brew uninstall karbyx                             # si la instalaste con Homebrew
+rm -rf ~/Applications/Karbyx.app                  # si instalaste la app (o su enlace)
 rm -rf ~/Library/Caches/karbyx                    # caché (opcional)
 rm -rf ~/.config/karbyx                           # configuración, tus habilidades y servidores MCP (opcional)
 rm -rf ~/Library/Application\ Support/karbyx      # conversaciones, memoria, sesiones y claves (opcional)

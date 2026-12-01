@@ -101,6 +101,11 @@ key (bottom left, **Buscador**). Reading pages works without one.
 No Apple developer account is needed: Karbyx is built on your own Mac and signed
 for it.
 
+**With Homebrew**, instead of cloning: `brew install curroraya/karbyx/karbyx`
+(it builds on your Mac, and Homebrew installs Rust if needed). Then link the app
+to open it from Spotlight:
+`ln -sf "$(brew --prefix karbyx)/Karbyx.app" ~/Applications/Karbyx.app`.
+
 ## Update
 
 ```bash
