@@ -35,6 +35,9 @@ Por ejemplo, que en *Pregunta antes* o en *Automático*, sin que lo apruebes:
 - Se lea una página o se busque en internet sin enseñar antes la dirección o lo
   que se busca (salvo en los sitios que hayas permitido).
 - Una tarjeta de permiso enseñe algo distinto de lo que se hará.
+- Un subagente haga algo sin el permiso que se le pediría al modelo principal.
+- Las notas de un proyecto (`AGENTS.md`, `CLAUDE.md` y sus `@ruta`) metan en la
+  conversación algo de fuera del proyecto o un archivo de claves.
 - La vista previa (*Ver*) cargue algo de la red, se vaya a otra página o lea tus
   archivos.
 

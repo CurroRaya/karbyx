@@ -273,6 +273,7 @@ pub fn verb(name: &str) -> &'static str {
         "fetch" => "Leer",
         "web_search" => "Buscar en internet",
         "save_skill" => "Guardar habilidad",
+        "agent" => "Encargar",
         _ => "Herramienta",
     }
 }
@@ -362,7 +363,7 @@ fn show(ctx: &Ctx, p: &Path) -> String {
     }
 }
 
-fn looks_secret(p: &Path) -> bool {
+pub(crate) fn looks_secret(p: &Path) -> bool {
     let name = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
     (name.starts_with(".env") && !name.ends_with(".example") && !name.ends_with(".sample"))
         || name.starts_with("id_rsa")

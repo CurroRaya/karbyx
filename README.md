@@ -44,6 +44,8 @@ Además:
   una página, un dibujo) en una ventana de Karbyx, sin red.
 - **[Interrumpir](#el-chat-l)**: si no te gusta lo que hace, escríbele otra cosa
   y pulsa ↵; lo para y pasa a lo nuevo.
+- **[Proyectos de Claude Code o Codex](#proyectos-preparados-para-claude-code-o-codex)**:
+  usa sus `AGENTS.md` y `CLAUDE.md`, sus órdenes y sus subagentes.
 
 Karbyx es software libre: puedes usarlo, estudiarlo, modificarlo y compartirlo.
 Las versiones modificadas que se distribuyan deben publicar su código con la
@@ -269,8 +271,9 @@ vive en `~/Library/Caches/karbyx` y desaparece con ella.
 - **Carpeta**: elígela abajo a la izquierda y el modelo podrá leer, buscar,
   editar y ejecutar en ella. Sin carpeta es un chat normal, que solo puede usar
   internet, la memoria y las habilidades.
-  Una conversación empezada se queda en su carpeta. Si el proyecto tiene
-  `AGENTS.md` (o `CLAUDE.md`), el modelo lo lee al empezar.
+  Una conversación empezada se queda en su carpeta. Si el proyecto está
+  preparado para Claude Code o Codex (`AGENTS.md`, `CLAUDE.md`, subagentes...),
+  Karbyx lo [aprovecha](#proyectos-preparados-para-claude-code-o-codex).
 - **Modelo**: el menú junta los de todos tus servidores. Si el tuyo se apaga,
   Karbyx lo reintenta solo. Desde ahí se abre también **Claude Code**, en una
   terminal de Karbyx y en la misma carpeta, con tu suscripción y sus permisos.
@@ -334,6 +337,7 @@ vive en `~/Library/Caches/karbyx` y desaparece con ella.
 | `edit`, `write` | Cambiar una parte de un archivo, o crearlo | Se pregunta, con el diff |
 | `bash` | Ejecutar un comando en la carpeta, dentro del sandbox | Se pregunta |
 | `skill` | Leer una habilidad | Libre |
+| `agent` | Encargar una tarea a un [subagente](#proyectos-preparados-para-claude-code-o-codex) | Libre; lo que haga el subagente se pregunta como siempre |
 | `fetch` | Leer una página de internet o de tu red | Se pregunta siempre (\*), salvo los sitios que digas |
 | `web_search` | Buscar en internet | Se pregunta siempre (\*), salvo si dices *Siempre al buscar* |
 | `servidor__herramienta` | Herramientas de tus servidores MCP | Se pregunta siempre (\*), salvo las que digas |
@@ -345,6 +349,35 @@ vive en `~/Library/Caches/karbyx` y desaparece con ella.
 salir de la carpeta, leer archivos que suelen tener claves (`.env`, `*.pem`...)
 y escribir en `.karbyx`, `.claude`, `.mcp.json`, `AGENTS.md` y similares, que otras
 herramientas leen. En `.git` no se puede escribir con `edit` ni `write`.
+
+#### Proyectos preparados para Claude Code o Codex
+
+Si un proyecto ya trae instrucciones para otros agentes, Karbyx las usa:
+
+| En el proyecto | Qué hace Karbyx |
+|---|---|
+| `AGENTS.md` y `CLAUDE.md` en la raíz | Los lee los dos al empezar, como notas del proyecto. |
+| `@ruta` dentro de ellos (`@docs/estilo.md`) | Añade ese archivo, y los que importe él (hasta 5 niveles). |
+| `AGENTS.md` o `CLAUDE.md` en una subcarpeta | Se los da al modelo la primera vez que lee o cambia algo ahí. |
+| `.claude/commands/<nombre>.md` | Son órdenes: se usan con `/nombre`, como las habilidades. |
+| `.claude/agents/<nombre>.md` | Tipos de subagente, con sus instrucciones y sus herramientas. |
+
+**Subagentes**: el modelo puede encargar una parte del trabajo (buscar por todo el
+proyecto, revisar un módulo, escribir los tests...) a otra instancia suya, que
+empieza con el contexto limpio, trabaja sola y le devuelve un informe. En el chat
+se ve como **Encargar**, con lo que va escribiendo; sus acciones salen debajo y
+piden permiso como siempre. Un tipo de `.claude/agents/` le da sus instrucciones
+y, si su `tools:` lo dice, menos herramientas (las de Claude Code se traducen:
+`Read`, `Grep`, `Glob`, `Bash`, `Edit`, `Write`, `WebFetch`, `WebSearch`). Se
+ejecutan uno tras otro y con tu mismo modelo (el `model:` del archivo no se usa),
+así que con un modelo local una tarea con subagentes va más lenta. Un subagente
+no puede encargar a otros ni tocar la memoria.
+
+No se usa nada de fuera del proyecto: ni enlaces ni `@ruta` que salgan de él, ni
+archivos que suelen tener claves (`.env`, `*.pem`...). Tampoco se usan los
+*hooks*, los ajustes de `.claude/settings.json` ni tu `~/.claude/CLAUDE.md`: son
+de Claude Code. Las instrucciones de un proyecto ajeno son de otro: léelas antes
+de usar Automático o Total en él.
 
 #### Buscar en internet
 
@@ -399,7 +432,9 @@ cuenta en cada conversación.
   sean de fiar, por muchas instalaciones que tengan.
 
   Las tuyas van en `~/.config/karbyx/skills/<nombre>/`; las de un proyecto, en
-  `.karbyx/skills/` o `.claude/skills/`. Si se llaman igual, manda la tuya. Las de
+  `.karbyx/skills/` o `.claude/skills/`. Las órdenes de Claude Code de un
+  proyecto (`.claude/commands/<nombre>.md`) también valen, con `$ARGUMENTS` y
+  `$1`, `$2`... Si se llaman igual, manda la tuya. Las de
   un proyecto ajeno son instrucciones de otro: léelas antes, sobre todo si vas a
   usar Automático o Total.
 

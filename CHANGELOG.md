@@ -1,5 +1,15 @@
 # Cambios
 
+## Sin publicar
+
+- Usa lo que prepara un proyecto para Claude Code o Codex: `AGENTS.md` y
+  `CLAUDE.md` (los dos, con sus `@ruta`, y los de cada subcarpeta), las órdenes
+  de `.claude/commands/` y los **subagentes** de `.claude/agents/`.
+- El modelo puede **encargar** tareas a subagentes, con el contexto limpio y los
+  mismos permisos.
+- El modelo puede ir en el mismo Mac: el botón pasa a llamarse *Conectar mi
+  modelo*.
+
 ## 0.1.0 — 2026-11-26
 
 Primera versión pública.

@@ -119,6 +119,12 @@ impl Know {
                     add(s);
                 }
             }
+            // Las órdenes de Claude Code son lo mismo: un archivo por orden.
+            for d in [".karbyx/commands", ".claude/commands"] {
+                for s in commands_in(&root.join(d), &root) {
+                    add(s);
+                }
+            }
         }
         for s in builtin() {
             add(s);
@@ -337,8 +343,18 @@ impl Skill {
     /// Mensaje que recibe el modelo cuando el usuario la invoca con `/nombre`.
     pub fn invoke(&self, args: &str) -> String {
         let args = args.trim();
+        let text = self.text();
+        // Como en las órdenes de Claude Code: `$ARGUMENTS` y `$1`, `$2`...
+        if text.contains("$ARGUMENTS") || (1..=9).any(|n| text.contains(&format!("${n}"))) {
+            let mut t = text.replace("$ARGUMENTS", args);
+            let words: Vec<&str> = args.split_whitespace().collect();
+            for n in (1..=9).rev() {
+                t = t.replace(&format!("${n}"), words.get(n - 1).copied().unwrap_or_default());
+            }
+            return format!("Use the skill `{}`:\n\n{t}", self.name);
+        }
         let extra = if args.is_empty() { String::new() } else { format!("\n\nThe user adds: {args}") };
-        format!("Use the skill `{}`:\n\n{}{extra}", self.name, self.text())
+        format!("Use the skill `{}`:\n\n{text}{extra}", self.name)
     }
 }
 
@@ -465,6 +481,30 @@ fn skills_in(dir: &Path, inside: Option<&Path>, source: Source) -> Vec<Skill> {
             let text = std::fs::read_to_string(&file).ok()?;
             let (description, body) = parse_skill(&text);
             Some(Skill { name, description, body, dir: file.parent().map(Path::to_path_buf), source })
+        })
+        .collect()
+}
+
+/// Órdenes al estilo de Claude Code: `nombre.md` en la carpeta, con el mismo
+/// formato que un `SKILL.md`. El nombre, en minúsculas y con guiones.
+fn commands_in(dir: &Path, root: &Path) -> Vec<Skill> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    files.sort();
+    files
+        .into_iter()
+        .filter_map(|f| {
+            let name = f.file_stem()?.to_str()?.to_lowercase().replace(['_', ' '], "-");
+            if f.extension()? != "md" || !valid_name(&name) {
+                return None;
+            }
+            let real = f.canonicalize().ok()?;
+            let meta = real.metadata().ok()?;
+            if !real.starts_with(root) || !meta.is_file() || meta.len() > SKILL_MAX {
+                return None;
+            }
+            let (description, body) = parse_skill(&std::fs::read_to_string(&real).ok()?);
+            Some(Skill { name, description, body, dir: None, source: Source::Project })
         })
         .collect()
 }
@@ -666,6 +706,32 @@ mod tests {
         assert!(o.text.starts_with("Pasos.") && o.text.contains("datos.txt"));
         assert!(by("lista").unwrap().invoke("rápido").contains("The user adds: rápido"));
         assert!(call(&k, "skill", json!({"name": "nada"})).unwrap_err().contains("desplegar"));
+    }
+
+    #[test]
+    fn claude_commands_are_skills() {
+        let (t, k) = setup("ordenes");
+        let put = |p: &str, text: &str| write(&t.0.join(p), text, 0o755, 0o644).unwrap();
+        put(
+            "proyecto/.claude/commands/Revisar_PR.md",
+            "---\ndescription: Revisa un PR\n---\nRevisa el PR $1 con cuidado: $ARGUMENTS\n",
+        );
+        put("proyecto/.claude/commands/notas.txt", "no es una orden");
+        put("fuera/escape.md", "secreto");
+        std::os::unix::fs::symlink(
+            t.0.join("fuera/escape.md"),
+            t.0.join("proyecto/.claude/commands/escape.md"),
+        )
+        .unwrap();
+        let all = k.skills();
+        let r = all.iter().find(|s| s.name == "revisar-pr").expect("la orden es una habilidad");
+        assert_eq!((r.description.as_str(), r.source), ("Revisa un PR", Source::Project));
+        assert!(
+            r.invoke("42 el login").contains("Revisa el PR 42 con cuidado: 42 el login"),
+            "{}",
+            r.invoke("42 el login")
+        );
+        assert!(!all.iter().any(|s| s.name == "escape" || s.name == "notas"));
     }
 
     #[test]

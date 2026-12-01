@@ -15,10 +15,12 @@ pub mod http;
 pub mod install;
 pub mod know;
 pub mod mcp;
+pub mod notes;
 pub mod oauth;
 pub mod registry;
 mod remote;
 pub mod sandbox;
+pub mod subagents;
 #[doc(hidden)]
 pub mod testing;
 pub mod tools;
