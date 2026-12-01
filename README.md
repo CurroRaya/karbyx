@@ -109,8 +109,9 @@ permiso para la red local.
 
 ## Requisitos
 
-- **macOS** (probado en macOS 27 con Apple Silicon). Linux y Windows aún no están
-  soportados como sitio donde ejecutar Karbyx; el modelo puede servirse en el
+- **macOS 15 o posterior**, con Apple Silicon o Intel: los tests pasan en todos
+  ellos en cada cambio, y se usa a diario en macOS 27 con Apple Silicon. Karbyx
+  no funciona aún en Linux ni Windows; el modelo, en cambio, puede servirse en el
   mismo Mac o en cualquier PC de tu red.
 - **Un servidor de modelos** con la API de OpenAI. Probado con llama.cpp y
   Gemma 4 26B; Strata, LM Studio, Ollama y otros deberían funcionar (con la

@@ -90,7 +90,8 @@ key (bottom left, **Buscador**). Reading pages works without one.
 
 ## Requirements
 
-- **macOS** (tested on macOS 27 with Apple Silicon). Karbyx runs on a Mac; the
+- **macOS 15 or newer**, Apple Silicon or Intel: the tests run on all of them on
+  every change, and it is used daily on macOS 27 with Apple Silicon. Karbyx runs on a Mac; the
   model can be served on the same Mac or on any PC on your network.
 - **A model server** with the OpenAI API. Tested with llama.cpp and Gemma 4 26B.
   The model must support **tools** to work in a folder or use the web, and
